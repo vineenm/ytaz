@@ -7,7 +7,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
@@ -22,10 +22,10 @@ jobs:
 
           cat > settings.gradle <<'EOF'
           pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
+              repositories { google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral(); gradlePluginPortal() }
           }
           dependencyResolutionManagement {
-              repositories { google(); mavenCentral() }
+              repositories { google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral() }
           }
           rootProject.name = 'PrimeStub'
           include ':app'
@@ -114,7 +114,13 @@ jobs:
           EOF
 
       - name: Build
-        run: gradle :app:assembleDebug
+        run: |
+          for i in 1 2 3; do
+            gradle :app:assembleDebug && exit 0
+            echo "Build failed, retrying in 30s..."
+            sleep 30
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
